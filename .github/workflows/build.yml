@@ -1,0 +1,44 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: unzip -q AndroidVersionSpooferL*.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Unit tests and release build
+        working-directory: AVSL
+        run: gradle --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Verify minSdk 22, no INTERNET, signature
+        working-directory: AVSL
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging "$APK" > badging.txt
+          grep -E "^(package|sdkVersion|targetSdkVersion)" badging.txt
+          grep -q "^sdkVersion:'22'" badging.txt
+          ! grep -q "android.permission.INTERNET" badging.txt
+          "$BT/apksigner" verify --verbose "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AndroidVersionSpooferLite-apk
+          path: AVSL/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
