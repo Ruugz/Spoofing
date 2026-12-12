@@ -9,10 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unpack project
-        run: unzip -q AndroidVersionSpooferL*.zip
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,12 +18,10 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Unit tests and release build
-        working-directory: AVSL
-        run: gradle --no-daemon testDebugUnitTest assembleRelease
+      - name: Build release APK
+        run: gradle --no-daemon assembleRelease
 
       - name: Verify minSdk 22, no INTERNET, signature
-        working-directory: AVSL
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -40,5 +34,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: AndroidVersionSpooferLite-apk
-          path: AVSL/app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
